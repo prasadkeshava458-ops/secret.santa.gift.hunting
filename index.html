@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Secret Santa Gift Hunt — Puneetha</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --pine: #0b2920;
+      --pine-mid: #123c30;
+      --crimson: #b91c1c;
+      --crimson-dark: #7f1d1d;
+      --gold: #eab308;
+      --gold-soft: #fef3c7;
+      --cream: #fffdf7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top left, #144335 0%, #0b2920 50%, #3b0d14 100%);
+      color: var(--cream);
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    /* Strict Anti-Copy / Anti-Select for Player View */
+    .player-protected,
+    .player-protected * {
+      user-select: none !important;
+      -webkit-user-select: none !important;
+      -moz-user-select: none !important;
+      -ms-user-select: none !important;
+      -webkit-touch-callout: none !important;
+    }
+
+    /* Festive Gradient Surface */
+    .festive-surface {
+      background:
+        radial-gradient(circle at 18% 12%, rgba(234, 179, 8, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 86% 88%, rgba(185, 28, 28, 0.42) 0%, transparent 52%),
+        linear-gradient(165deg, #0b2920 0%, #123c30 48%, #450d15 100%);
+    }
+
+    /* Frosted Festive Card */
+    .glass-card {
+      background: rgba(11, 41, 32, 0.8);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(234, 179, 8, 0.38);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fef3c7 0%, #facc15 50%, #ca8a04 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Tactile Festive Buttons */
+    .btn-festive {
+      background: linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%);
+      border: 1px solid rgba(254, 243, 199, 0.5);
+      box-shadow: 0 10px 24px rgba(127, 29, 29, 0.52);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .btn-festive:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.07);
+      box-shadow: 0 14px 28px rgba(185, 28, 28, 0.62);
+    }
+    .btn-festive:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #fde047 0%, #eab308 100%);
+      color: #1c1405;
+      box-shadow: 0 8px 20px rgba(234, 179, 8, 0.3);
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+    .btn-gold:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    /* Option Cards (Full-width stacked) */
+    .option-card {
+      background: rgba(255, 253, 247, 0.08);
+      border: 1.5px solid rgba(234, 179, 8, 0.28);
+      transition: all 0.16s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .option-card:hover {
+      background: rgba(234, 179, 8, 0.16);
+      border-color: rgba(234, 179, 8, 0.78);
+    }
+    .option-card.selected-option {
+      background: rgba(234, 179, 8, 0.28);
+      border-color: #facc15;
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.25);
+    }
+
+    /* Animated CSS Snowfall */
+    .snow-layer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -12px;
+      border-radius: 50%;
+      background: rgba(255, 253, 245, 0.82);
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.45);
+      animation: snowfall linear infinite;
+    }
+
+    @keyframes snowfall {
+      0% { transform: translateY(-10px) translateX(0px); opacity: 0; }
+      10% { opacity: 0.85; }
+      90% { opacity: 0.75; }
+      100% { transform: translateY(105vh) translateX(26px); opacity: 0; }
+    }
+
+    @keyframes unlockPulse {
+      0% { transform: scale(0.92); opacity: 0; }
+      65% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-unlock {
+      animation: unlockPulse 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.32s ease forwards;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(234, 179, 8, 0.38);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="antialiased player-protected">
+
+  <!-- Strictly Player-Only Root -->
+  <main id="player-root" class="min-h-screen w-full festive-surface relative overflow-x-hidden">
+    <div id="snow-layer" class="snow-layer" aria-hidden="true"></div>
+    <div class="relative z-10 min-h-screen w-full flex flex-col items-center justify-center px-4 py-8">
+      <div id="game-stage" class="w-full max-w-md mx-auto"></div>
+    </div>
+  </main>
+
+  <!-- Non-blocking Toast Notification -->
+  <div
+    id="global-toast"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-full bg-amber-300 text-emerald-950 font-semibold text-xs sm:text-sm shadow-2xl opacity-0 pointer-events-none translate-y-4 transition-all duration-300 text-center max-w-[92vw]"
+  >
+    Notification
+  </div>
+
+  <script>
+    /***************************************************************************
+     * 1. LOCKED PLAYER-ONLY GAME CONFIGURATION (PUNEETHA)
+     ***************************************************************************/
+    const GAME_CONFIG = {
+      name: 'Puneetha',
+      badge: 'Secret Santa Gift Hunt',
+      welcomeHeading: 'Merry Christmas, Puneetha!',
+      welcomeNote: 'Surprise! That box you just opened is only the dummy gift. Your REAL Secret Santa gift is hidden nearby—read the rules and pass the Christmas quiz to unlock its exact hiding spot!',
+      rulesBtnLabel: 'Read Game Rules →',
+
+      rulesTitle: 'Before You Begin — Game Rules',
+      rulesSubtitle: 'Please read every rule carefully before starting your Christmas quest:',
+      rulesList: [
+        "This game is only for you — don't share it or take help from friends, as that breaks the rule.",
+        'Answer 10 Christmas trivia questions to complete the challenge.',
+        'You need 10/10 full marks to unlock the secret hiding spot of your real gift.',
+        'No going back! Pressing the Back button automatically swaps your current question.',
+        'No switching tabs or apps! Peeking away immediately swaps your question.',
+        'Questions cannot be copied or highlighted — trust your own Christmas spirit!',
+        'Good luck and have fun — your real gift is waiting!'
+      ],
+      rulesConfirmLabel: "I have read all the rules and I'm ready to play!",
+      startQuizLabel: 'Start Christmas Quiz 🎄',
+
+      quizTitle: 'Christmas Quiz',
+      totalQuestions: 10,
+      passScore: 10,
+      backToast: "No going back! Here's a brand-new question instead.",
+      tabToast: 'Peeked away? Question swapped!',
+
+      winTitle: 'Gift Location Unlocked!',
+      winMsg: 'Amazing job, Puneetha! You scored full marks and unlocked the exact location of your real Secret Santa gift:',
+      clueLabel: 'Secret Gift Location',
+      // Obfuscated final clue — decoded ONLY when score === 10
+      obfClue: 'Tb gb gur 4gu sybbe pbeevqbe naq bcra nal ybpxre — vafvqr, lbhe erny jenccrq tvsg vf jnvgvat sbe lbh gurer! 🎁❤️',
+
+      retryTitle: 'Almost There, Puneetha!',
+      retryMsg: 'You need full marks (10/10) to unlock your secret gift location. Give it another try with a brand-new set of Christmas questions!',
+      retryBtnLabel: 'Try Again (New Questions) 🔀'
+    };
+
+    /***************************************************************************
+     * 2. 45-QUESTION CHRISTMAS TRIVIA BANK (36 CLASSIC + 9 MEDIUM-LEVEL)
+     ***************************************************************************/
+    const QUESTION_BANK = [
+      // 36 Classic Christmas Questions
+      { q: 'Which reindeer is famous for having a glowing red nose that guides Santa’s sleigh?', opts: ['Rudolph', 'Dasher', 'Comet', 'Blitzen'], a: 'Rudolph' },
+      { q: 'In the song "The Twelve Days of Christmas," what gift is given on the fifth day?', opts: ['Five golden rings', 'Five French hens', 'Five turtle doves', 'Five calling birds'], a: 'Five golden rings' },
+      { q: 'Which country is credited with starting the tradition of decorating a Christmas tree?', opts: ['Germany', 'Norway', 'France', 'Italy'], a: 'Germany' },
+      { q: 'What famous ballet is traditionally performed around Christmas time?', opts: ['The Nutcracker', 'Swan Lake', 'Giselle', 'Sleeping Beauty'], a: 'The Nutcracker' },
+      { q: 'In which modern-day country was Saint Nicholas originally born?', opts: ['Turkey', 'Finland', 'Greece', 'Poland'], a: 'Turkey' },
+      { q: 'What festive ornament is traditionally placed at the very top of a Christmas tree?', opts: ['A star or an angel', 'A candy cane', 'A silver bell', 'A wreath'], a: 'A star or an angel' },
+      { q: 'Which red-and-white striped Christmas candy is shaped like a shepherd’s staff?', opts: ['Candy cane', 'Peppermint bark', 'Ribbon candy', 'Ginger snap'], a: 'Candy cane' },
+      { q: 'In the classic story "Frosty the Snowman," what magical item brings Frosty to life?', opts: ['An old silk hat', 'A woolen scarf', 'A carrot nose', 'A golden button'], a: 'An old silk hat' },
+      { q: 'Which iconic Christmas movie stars a boy named Kevin accidentally left behind at home?', opts: ['Home Alone', 'Elf', 'The Polar Express', 'Jingle All the Way'], a: 'Home Alone' },
+      { q: 'What creamy, spiced holiday drink is traditionally made with milk, sugar, and eggs?', opts: ['Eggnog', 'Apple cider', 'Hot cocoa', 'Mulled tea'], a: 'Eggnog' },
+      { q: 'Which beloved Christmas song begins with the lyrics "Dashing through the snow"?', opts: ['Jingle Bells', 'Silent Night', 'Deck the Halls', 'Winter Wonderland'], a: 'Jingle Bells' },
+      { q: 'In the movie "Elf," what does Buddy say is his favorite thing to do?', opts: ['Smiling', 'Ice skating', 'Wrapping gifts', 'Baking cookies'], a: 'Smiling' },
+      { q: 'Which evergreen plant with glossy leaves and bright red berries is a classic Christmas symbol?', opts: ['Holly', 'Ivy', 'Fern', 'Cedar'], a: 'Holly' },
+      { q: 'Which fairy tale helped inspire the tradition of making gingerbread houses?', opts: ['Hansel and Gretel', 'Cinderella', 'Snow White', 'Rapunzel'], a: 'Hansel and Gretel' },
+      { q: 'How many reindeer pull Santa’s sleigh in "Twas the Night Before Christmas" (not counting Rudolph)?', opts: ['Eight', 'Six', 'Seven', 'Nine'], a: 'Eight' },
+      { q: 'Which Christmas song was the very first song ever broadcast from outer space?', opts: ['Jingle Bells', 'Silent Night', 'White Christmas', 'O Holy Night'], a: 'Jingle Bells' },
+      { q: 'In Charles Dickens’s "A Christmas Carol," what is the name of the grumpy old miser?', opts: ['Ebenezer Scrooge', 'Bob Cratchit', 'Jacob Marley', 'Tiny Tim'], a: 'Ebenezer Scrooge' },
+      { q: 'Which country gifts a giant Christmas tree to London’s Trafalgar Square every year?', opts: ['Norway', 'Sweden', 'Denmark', 'Iceland'], a: 'Norway' },
+      { q: 'What do children traditionally hang by the fireplace on Christmas Eve for Santa to fill?', opts: ['Stockings', 'Mittens', 'Scarves', 'Lanterns'], a: 'Stockings' },
+      { q: 'In "The Polar Express," what special gift does the boy receive from Santa?', opts: ['A silver sleigh bell', 'A wooden train', 'A golden compass', 'A red scarf'], a: 'A silver sleigh bell' },
+      { q: 'Which joyful Christmas carol repeats the famous chorus "Fa la la la la"?', opts: ['Deck the Halls', 'We Wish You a Merry Christmas', 'Silver Bells', 'Joy to the World'], a: 'Deck the Halls' },
+      { q: 'What is the name of the traditional tall, dome-shaped Italian Christmas sweet bread?', opts: ['Panettone', 'Brioche', 'Croissant', 'Focaccia'], a: 'Panettone' },
+      { q: 'Which fruit is traditionally tucked into the toe of a Christmas stocking for good luck?', opts: ['An orange', 'A pear', 'A peach', 'A plum'], a: 'An orange' },
+      { q: 'Who wrote the beloved holiday story "How the Grinch Stole Christmas!"?', opts: ['Dr. Seuss', 'Roald Dahl', 'C.S. Lewis', 'J.M. Barrie'], a: 'Dr. Seuss' },
+      { q: 'Which town in Lapland, Finland is celebrated as the official hometown of Santa Claus?', opts: ['Rovaniemi', 'Helsinki', 'Tampere', 'Oulu'], a: 'Rovaniemi' },
+      { q: 'What festive plant is traditionally hung in doorways for a Christmas kiss underneath?', opts: ['Mistletoe', 'Poinsettia', 'Rosemary', 'Pinecone'], a: 'Mistletoe' },
+      { q: 'What bright red-leafed plant is famous as the "Christmas Star" flower?', opts: ['Poinsettia', 'Amaryllis', 'Hibiscus', 'Camellia'], a: 'Poinsettia' },
+      { q: 'What treats are most famously left out for Santa Claus on Christmas Eve?', opts: ['Milk and cookies', 'Tea and toast', 'Cake and juice', 'Pie and coffee'], a: 'Milk and cookies' },
+      { q: 'What snack is often left out on Christmas Eve for Santa’s reindeer?', opts: ['Carrots', 'Bananas', 'Grapes', 'Almonds'], a: 'Carrots' },
+      { q: 'What is the name of the day celebrated on December 26 in the UK and Commonwealth countries?', opts: ['Boxing Day', 'Gifting Day', 'Winter Day', 'Star Day'], a: 'Boxing Day' },
+      { q: 'In "A Christmas Carol," how many ghosts visit Ebenezer Scrooge after Jacob Marley?', opts: ['Three', 'Two', 'Four', 'Five'], a: 'Three' },
+      { q: 'What does the French Christmas greeting "Joyeux Noël" translate to in English?', opts: ['Merry Christmas', 'Happy New Year', 'Peace on Earth', 'Warm Wishes'], a: 'Merry Christmas' },
+      { q: 'Which Spanish Christmas greeting means "Merry Christmas"?', opts: ['Feliz Navidad', 'Buenas Noches', 'Feliz Año', 'Muchas Gracias'], a: 'Feliz Navidad' },
+      { q: 'In the song "Frosty the Snowman," what is Frosty’s nose made of?', opts: ['A button', 'A carrot', 'A pebble', 'A pinecone'], a: 'A button' },
+      { q: 'Which famous Christmas carol was originally written in Austria in 1818 as "Stille Nacht"?', opts: ['Silent Night', 'O Come All Ye Faithful', 'Hark! The Herald Angels Sing', 'Away in a Manger'], a: 'Silent Night' },
+      { q: 'What is the traditional name for the four-week countdown period leading up to Christmas?', opts: ['Advent', 'Solstice', 'Yuletide', 'Epiphany'], a: 'Advent' },
+
+      // 9 Medium-Level Christmas Questions
+      { q: 'What is the traditional homemade Christmas sweets platter—featuring kulkuls, neureos, dodol, and bebinca—shared in Goa and coastal Karnataka?', opts: ['Kuswar', 'Sadya', 'Farsan', 'Payasam'], a: 'Kuswar' },
+      { q: 'In 1883, India’s first recorded Christmas plum cake was baked at Mambally’s Royal Biscuit Factory in which coastal town in Kerala?', opts: ['Thalassery', 'Kochi', 'Alappuzha', 'Kozhikode'], a: 'Thalassery' },
+      { q: 'Before plastic existed, what unusual material were the first artificial Christmas trees in 1880s Germany made from?', opts: ['Green-dyed goose feathers', 'Painted cardboard strips', 'Woven straw', 'Thin tin foil'], a: 'Green-dyed goose feathers' },
+      { q: 'In Britain’s "Stir-up Sunday" custom, what lucky item is traditionally hidden inside a Christmas pudding to bring wealth?', opts: ['A silver sixpence coin', 'A cinnamon stick', 'A brass key', 'A whole almond'], a: 'A silver sixpence coin' },
+      { q: 'In Norway, what everyday household item do families traditionally hide on Christmas Eve so witches and evil spirits cannot steal it?', opts: ['Brooms', 'Mirrors', 'Umbrellas', 'Cooking pots'], a: 'Brooms' },
+      { q: 'Instead of one Santa Claus, how many mischievous folklore figures—known as the Yule Lads—visit children in Iceland before Christmas?', opts: ['13', '7', '9', '24'], a: '13' },
+      { q: 'In which year was the world’s first commercial Christmas card printed in England, commissioned by Sir Henry Cole?', opts: ['1843', '1785', '1888', '1905'], a: '1843' },
+      { q: 'What is Santa Claus’s official postal code created by Canada Post for children’s letters?', opts: ['H0H 0H0', 'S4N 7A0', 'N0R 7H0', 'X0M 4S0'], a: 'H0H 0H0' },
+      { q: 'Which country is famous for celebrating the world’s longest Christmas season, beginning on 1 September at the start of the "Ber months"?', opts: ['The Philippines', 'Brazil', 'Spain', 'Australia'], a: 'The Philippines' }
+    ];
+
+    /***************************************************************************
+     * 3. HELPERS (CLUE DECODER, SHUFFLE, TOAST, CONFETTI, CANVAS)
+     ***************************************************************************/
+    function decodeSecretClue(str) {
+      return str.replace(/[a-zA-Z]/g, (ch) => {
+        const base = ch <= 'Z' ? 65 : 97;
+        return String.fromCharCode(((ch.charCodeAt(0) - base + 13) % 26) + base);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('global-toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+      }, 3000);
+    }
+
+    function fireFestiveConfetti() {
+      if (typeof confetti !== 'function') return;
+      const end = Date.now() + 2400;
+      const colors = ['#eab308', '#dc2626', '#10b981', '#ffffff'];
+      (function frame() {
+        confetti({ particleCount: 5, angle: 60, spread: 58, origin: { x: 0 }, colors });
+        confetti({ particleCount: 5, angle: 120, spread: 58, origin: { x: 1 }, colors });
+        if (Date.now() < end) requestAnimationFrame(frame);
+      })();
+    }
+
+    function renderQuestionToCanvas(canvas, questionText) {
+      if (!canvas) return;
+      const parentWidth = canvas.parentElement ? canvas.parentElement.clientWidth : 320;
+      const cssWidth = Math.max(240, parentWidth);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+      const ctx = canvas.getContext('2d');
+      const padX = 18;
+      const padY = 20;
+      const fontSize = cssWidth < 340 ? 16 : 18;
+      const lineHeight = Math.round(fontSize * 1.48);
+      const fontSpec = `600 ${fontSize}px "Playfair Display", Georgia, serif`;
+
+      ctx.font = fontSpec;
+      const words = String(questionText).split(/\s+/);
+      const maxTextWidth = cssWidth - padX * 2;
+      const lines = [];
+      let currentLine = '';
+
+      for (const word of words) {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        if (ctx.measureText(testLine).width > maxTextWidth && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
+      }
+      if (currentLine) lines.push(currentLine);
+
+      const cssHeight = Math.max(96, lines.length * lineHeight + padY * 2);
+
+      canvas.width = Math.floor(cssWidth * dpr);
+      canvas.height = Math.floor(cssHeight * dpr);
+      canvas.style.width = `${cssWidth}px`;
+      canvas.style.height = `${cssHeight}px`;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const bgGrad = ctx.createLinearGradient(0, 0, cssWidth, cssHeight);
+      bgGrad.addColorStop(0, 'rgba(11, 41, 32, 0.94)');
+      bgGrad.addColorStop(1, 'rgba(69, 13, 21, 0.9)');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+      // Subtle diagonal anti-screenshot watermark
+      ctx.save();
+      ctx.translate(cssWidth / 2, cssHeight / 2);
+      ctx.rotate(-0.22);
+      ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = 'rgba(234, 179, 8, 0.08)';
+      ctx.textAlign = 'center';
+      for (let y = -cssHeight; y <= cssHeight; y += 28) {
+        for (let x = -cssWidth; x <= cssWidth; x += 140) {
+          ctx.fillText('❄ Secret Santa Quiz ❄', x, y);
+        }
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(234, 179, 8, 0.3)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0.5, 0.5, cssWidth - 1, cssHeight - 1);
+
+      ctx.font = fontSpec;
+      ctx.fillStyle = '#fffdf7';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+
+      const totalTextHeight = lines.length * lineHeight;
+      const startY = (cssHeight - totalTextHeight) / 2;
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, cssWidth / 2, startY + idx * lineHeight);
+      });
+    }
+
+    /***************************************************************************
+     * 4. 4-PAGE SECRET SANTA GAME ENGINE
+     ***************************************************************************/
+    function initGame() {
+      const stageEl = document.getElementById('game-stage');
+      const snowLayer = document.getElementById('snow-layer');
+
+      // Populate animated snowfall
+      for (let i = 0; i < 28; i++) {
+        const f = document.createElement('span');
+        f.className = 'snowflake';
+        const size = (Math.random() * 4 + 2.5).toFixed(1);
+        f.style.width = `${size}px`;
+        f.style.height = `${size}px`;
+        f.style.left = `${(Math.random() * 100).toFixed(1)}%`;
+        f.style.animationDuration = `${(Math.random() * 8 + 7).toFixed(1)}s`;
+        f.style.animationDelay = `${(-Math.random() * 12).toFixed(1)}s`;
+        snowLayer.appendChild(f);
+      }
+
+      let screen = 'welcome'; // 'welcome' | 'rules' | 'quiz' | 'result'
+      let rulesAccepted = false;
+      let currentIndex = 0;
+      let score = 0;
+      let selectedOptionText = null;
+      let questionPool = [];
+      let usedIndices = new Set();
+      let activeQuestion = null;
+      let activeShuffledOptions = [];
+      let swapNotice = '';
+
+      function drawFreshQuestion() {
+        let available = [];
+        for (let i = 0; i < QUESTION_BANK.length; i++) {
+          if (!usedIndices.has(i)) available.push(i);
+        }
+        if (available.length === 0) {
+          usedIndices.clear();
+          for (let i = 0; i < QUESTION_BANK.length; i++) available.push(i);
+        }
+        const picked = available[Math.floor(Math.random() * available.length)];
+        usedIndices.add(picked);
+        return QUESTION_BANK[picked];
+      }
+
+      function startNewQuiz() {
+        screen = 'quiz';
+        currentIndex = 0;
+        score = 0;
+        selectedOptionText = null;
+        usedIndices.clear();
+        questionPool = [];
+        for (let i = 0; i < GAME_CONFIG.totalQuestions; i++) {
+          questionPool.push(drawFreshQuestion());
+        }
+        swapNotice = '';
+        history.pushState({ santaQuizLock: true, step: 0 }, '', window.location.href);
+        loadCurrentQuestion();
+      }
+
+      function loadCurrentQuestion() {
+        selectedOptionText = null;
+        activeQuestion = questionPool[currentIndex];
+        activeShuffledOptions = shuffleArray(activeQuestion.opts);
+        render();
+      }
+
+      function swapActiveQuestion(reasonText) {
+        if (screen !== 'quiz') return;
+        questionPool[currentIndex] = drawFreshQuestion();
+        swapNotice = reasonText;
+        showToast(reasonText);
+        loadCurrentQuestion();
+      }
+
+      function advanceQuestion() {
+        if (!selectedOptionText) return;
+        if (selectedOptionText === activeQuestion.a) {
+          score++;
+        }
+        swapNotice = '';
+        if (currentIndex < GAME_CONFIG.totalQuestions - 1) {
+          currentIndex++;
+          history.pushState({ santaQuizLock: true, step: currentIndex }, '', window.location.href);
+          loadCurrentQuestion();
+        } else {
+          screen = 'result';
+          render();
+          if (score === GAME_CONFIG.passScore) {
+            fireFestiveConfetti();
+          }
+        }
+      }
+
+      function render() {
+        // PAGE 1: WELCOME & NOTE
+        if (screen === 'welcome') {
+          stageEl.innerHTML = `
+            <div class="glass-card rounded-3xl p-6 text-center animate-fade-up">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-red-700 to-red-950 border-2 border-amber-300/70 shadow-xl text-3xl mb-4">
+                🎁
+              </div>
+              <p class="text-[11px] uppercase tracking-[0.22em] text-amber-300 font-semibold mb-1">
+                ${escapeHtml(GAME_CONFIG.badge)}
+              </p>
+              <h1 class="font-display text-3xl font-bold gold-gradient-text leading-tight mb-4">
+                ${escapeHtml(GAME_CONFIG.welcomeHeading)}
+              </h1>
+              <div class="bg-black/25 border border-amber-300/25 rounded-2xl p-4 text-left text-sm text-amber-50/95 leading-relaxed mb-6 whitespace-pre-line">
+                ${escapeHtml(GAME_CONFIG.welcomeNote)}
+              </div>
+              <button type="button" class="btn-go-rules btn-festive w-full py-4 rounded-2xl text-white font-semibold text-base flex items-center justify-center gap-2 cursor-pointer">
+                <span>${escapeHtml(GAME_CONFIG.rulesBtnLabel)}</span>
+              </button>
+            </div>
+          `;
+          stageEl.querySelector('.btn-go-rules').addEventListener('click', () => {
+            rulesAccepted = false;
+            screen = 'rules';
+            render();
+          });
+          return;
+        }
+
+        // PAGE 2: RULES PAGE (BEFORE QUIZ)
+        if (screen === 'rules') {
+          stageEl.innerHTML = `
+            <div class="glass-card rounded-3xl p-5 sm:p-6 animate-fade-up">
+              <div class="text-center mb-4">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-400/20 border border-amber-300/50 text-2xl mb-2">
+                  📜
+                </div>
+                <h2 class="font-display text-2xl font-bold gold-gradient-text leading-tight mb-1">
+                  ${escapeHtml(GAME_CONFIG.rulesTitle)}
+                </h2>
+                <p class="text-xs text-emerald-100/80">
+                  ${escapeHtml(GAME_CONFIG.rulesSubtitle)}
+                </p>
+              </div>
+
+              <div class="space-y-2.5 mb-5 max-h-[320px] overflow-y-auto pr-1">
+                ${GAME_CONFIG.rulesList.map((rule, idx) => `
+                  <div class="bg-black/25 border border-amber-300/25 rounded-2xl p-3 flex items-start gap-3 text-left">
+                    <span class="w-6 h-6 rounded-full bg-amber-400/25 border border-amber-300/50 text-amber-200 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                      ${idx + 1}
+                    </span>
+                    <span class="text-xs sm:text-sm text-amber-50/95 leading-snug">${escapeHtml(rule)}</span>
+                  </div>
+                `).join('')}
+              </div>
+
+              <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-emerald-950/75 border border-amber-300/40 cursor-pointer mb-4">
+                <input type="checkbox" class="rules-confirm-cb mt-0.5 w-5 h-5 accent-amber-400 rounded cursor-pointer shrink-0" ${rulesAccepted ? 'checked' : ''} />
+                <span class="text-xs sm:text-sm text-amber-100 font-medium leading-snug">
+                  ${escapeHtml(GAME_CONFIG.rulesConfirmLabel)}
+                </span>
+              </label>
+
+              <button type="button" class="btn-start-quiz btn-festive w-full py-4 rounded-2xl text-white font-semibold text-base items-center justify-center gap-2 cursor-pointer ${rulesAccepted ? 'flex animate-fade-up' : 'hidden'}">
+                <span>${escapeHtml(GAME_CONFIG.startQuizLabel)}</span>
+              </button>
+            </div>
+          `;
+
+          const cb = stageEl.querySelector('.rules-confirm-cb');
+          const startBtn = stageEl.querySelector('.btn-start-quiz');
+
+          cb.addEventListener('change', () => {
+            rulesAccepted = cb.checked;
+            if (rulesAccepted) {
+              startBtn.classList.remove('hidden');
+              startBtn.classList.add('flex', 'animate-fade-up');
+            } else {
+              startBtn.classList.add('hidden');
+              startBtn.classList.remove('flex');
+            }
+          });
+
+          startBtn.addEventListener('click', startNewQuiz);
+          return;
+        }
+
+        // PAGE 3: ANTI-CHEAT CHRISTMAS QUIZ
+        if (screen === 'quiz') {
+          const totalQ = GAME_CONFIG.totalQuestions;
+          const pct = Math.round(((currentIndex + 1) / totalQ) * 100);
+          const labels = ['A', 'B', 'C', 'D'];
+          const isLast = currentIndex === totalQ - 1;
+
+          stageEl.innerHTML = `
+            <div class="glass-card rounded-3xl p-5 animate-fade-up">
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-semibold text-amber-300 tracking-wide">
+                  Question ${currentIndex + 1} of ${totalQ}
+                </span>
+                <span class="text-emerald-200/85 font-medium">
+                  🎄 ${escapeHtml(GAME_CONFIG.quizTitle)}
+                </span>
+              </div>
+
+              <div class="w-full h-2.5 bg-black/40 rounded-full overflow-hidden border border-amber-300/25 mb-4">
+                <div class="h-full bg-gradient-to-r from-red-600 via-amber-400 to-emerald-400 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+
+              ${swapNotice ? `
+                <div class="mb-3.5 px-3.5 py-2 rounded-xl bg-amber-400/20 border border-amber-300/50 text-amber-100 text-xs font-medium text-center">
+                  🎅 ${escapeHtml(swapNotice)}
+                </div>
+              ` : ''}
+
+              <div class="w-full rounded-2xl overflow-hidden mb-4 shadow-inner">
+                <canvas class="question-canvas block w-full" aria-label="Christmas Quiz Question"></canvas>
+              </div>
+
+              <div class="space-y-2.5 mb-4">
+                ${activeShuffledOptions.map((opt, idx) => `
+                  <button
+                    type="button"
+                    data-opt-idx="${idx}"
+                    class="option-card w-full text-left px-4 py-3.5 rounded-2xl text-cream text-sm font-medium flex items-center gap-3 cursor-pointer ${selectedOptionText === opt ? 'selected-option' : ''}"
+                  >
+                    <span class="w-7 h-7 rounded-full bg-amber-300/20 border border-amber-300/45 text-amber-200 font-bold text-xs flex items-center justify-center shrink-0">
+                      ${labels[idx]}
+                    </span>
+                    <span class="leading-snug">${escapeHtml(opt)}</span>
+                  </button>
+                `).join('')}
+              </div>
+
+              <button
+                type="button"
+                class="btn-next-q btn-gold w-full py-3.5 rounded-2xl font-bold text-sm transition cursor-pointer ${selectedOptionText ? 'opacity-100' : 'opacity-40 pointer-events-none'}"
+              >
+                ${isLast ? 'Finish Quiz & See Result 🎁' : 'Next Question →'}
+              </button>
+            </div>
+          `;
+
+          const canvas = stageEl.querySelector('.question-canvas');
+          renderQuestionToCanvas(canvas, activeQuestion.q);
+
+          const nextBtn = stageEl.querySelector('.btn-next-q');
+          const optButtons = stageEl.querySelectorAll('.option-card');
+
+          optButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.getAttribute('data-opt-idx'));
+              selectedOptionText = activeShuffledOptions[idx];
+              optButtons.forEach((b) => b.classList.remove('selected-option'));
+              btn.classList.add('selected-option');
+              nextBtn.classList.remove('opacity-40', 'pointer-events-none');
+              nextBtn.classList.add('opacity-100');
+            });
+          });
+
+          nextBtn.addEventListener('click', advanceQuestion);
+          return;
+        }
+
+        // PAGE 4: RESULT & SECRET GIFT CLUE
+        if (screen === 'result') {
+          const totalQ = GAME_CONFIG.totalQuestions;
+          const isWin = score === GAME_CONFIG.passScore;
+
+          if (isWin) {
+            const revealedClue = decodeSecretClue(GAME_CONFIG.obfClue);
+            stageEl.innerHTML = `
+              <div class="glass-card rounded-3xl p-6 text-center animate-unlock border-2 border-amber-300/75">
+                <div class="text-5xl mb-2">✨🎁✨</div>
+                <p class="text-[11px] uppercase tracking-[0.22em] text-emerald-300 font-semibold mb-1">
+                  ${score} / ${totalQ} &bull; Passed!
+                </p>
+                <h2 class="font-display text-3xl font-bold gold-gradient-text mb-2">
+                  ${escapeHtml(GAME_CONFIG.winTitle)}
+                </h2>
+                <p class="text-xs sm:text-sm text-emerald-100/90 leading-relaxed mb-5">
+                  ${escapeHtml(GAME_CONFIG.winMsg)}
+                </p>
+
+                <div class="bg-gradient-to-br from-amber-300/20 via-red-900/55 to-emerald-950/90 border-2 border-amber-300 rounded-2xl p-5 text-left shadow-2xl mb-5">
+                  <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">
+                    <span>📍</span>
+                    <span>${escapeHtml(GAME_CONFIG.clueLabel)}</span>
+                  </div>
+                  <p class="text-cream text-sm sm:text-base font-medium leading-relaxed whitespace-pre-line">
+                    ${escapeHtml(revealedClue)}
+                  </p>
+                </div>
+
+                <button type="button" class="btn-retry-quiz px-5 py-2.5 rounded-xl bg-black/30 border border-amber-300/35 text-amber-200 text-xs font-semibold hover:bg-black/45 transition cursor-pointer">
+                  ↺ Play Again
+                </button>
+              </div>
+            `;
+          } else {
+            stageEl.innerHTML = `
+              <div class="glass-card rounded-3xl p-6 text-center animate-fade-up">
+                <div class="text-5xl mb-3">🎅❄️</div>
+                <p class="text-xs uppercase tracking-[0.2em] text-amber-300 font-semibold mb-1">
+                  Your Score: ${score} / ${totalQ}
+                </p>
+                <h2 class="font-display text-3xl font-bold text-cream mb-2">
+                  ${escapeHtml(GAME_CONFIG.retryTitle)}
+                </h2>
+                <p class="text-sm text-emerald-100/85 leading-relaxed mb-6">
+                  ${escapeHtml(GAME_CONFIG.retryMsg)}
+                </p>
+                <button type="button" class="btn-retry-quiz btn-festive w-full py-4 rounded-2xl text-white font-semibold text-base flex items-center justify-center gap-2 cursor-pointer">
+                  <span>${escapeHtml(GAME_CONFIG.retryBtnLabel)}</span>
+                </button>
+              </div>
+            `;
+          }
+
+          stageEl.querySelector('.btn-retry-quiz').addEventListener('click', startNewQuiz);
+        }
+      }
+
+      // Redraw HiDPI canvas on resize
+      window.addEventListener('resize', () => {
+        if (screen === 'quiz' && activeQuestion) {
+          const canvas = stageEl.querySelector('.question-canvas');
+          renderQuestionToCanvas(canvas, activeQuestion.q);
+        }
+      });
+
+      // Strict Anti-Copy, Anti-Shortcut, Anti-Back & Anti-Tab-Switch Protections
+      ['contextmenu', 'copy', 'cut', 'dragstart'].forEach((evt) => {
+        document.addEventListener(evt, (e) => e.preventDefault());
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        if (
+          e.key === 'F12' ||
+          ((e.ctrlKey || e.metaKey) && ['c', 'u', 's', 'x'].includes(key)) ||
+          ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(key))
+        ) {
+          e.preventDefault();
+        }
+      });
+
+      window.addEventListener('popstate', () => {
+        if (screen === 'quiz') {
+          history.pushState({ santaQuizLock: true, step: currentIndex }, '', window.location.href);
+          swapActiveQuestion(GAME_CONFIG.backToast);
+        }
+      });
+
+      let wasHiddenDuringQuiz = false;
+      document.addEventListener('visibilitychange', () => {
+        if (screen !== 'quiz') return;
+        if (document.visibilityState === 'hidden') {
+          wasHiddenDuringQuiz = true;
+        } else if (document.visibilityState === 'visible' && wasHiddenDuringQuiz) {
+          wasHiddenDuringQuiz = false;
+          swapActiveQuestion(GAME_CONFIG.tabToast);
+        }
+      });
+
+      render();
+    }
+
+    window.addEventListener('load', initGame);
+  </script>
+</body>
+</html>
